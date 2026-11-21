@@ -1,14 +1,22 @@
 import express from "express";
 import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-// ضع التوكن الخاص بك هنا أو في متغيرات البيئة (Environment Variables)
-const AUTH_TOKEN = process.env.YOLLO_AUTH_TOKEN || "YOUR_YOLLO_AUTH_TOKEN";
+const AUTH_TOKEN = process.env.YOLLO_AUTH_TOKEN || process.env.X_AUTH_TOKEN || "YOUR_YOLLO_AUTH_TOKEN";
 
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
+app.use(express.static(__dirname));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
 
 function parseYolloUrl(rawUrl) {
   try {
@@ -29,21 +37,15 @@ function parseYolloUrl(rawUrl) {
       return { ok: false, error: "تعذر استخراج botId من الرابط", url: cleaned };
     }
 
-    return {
-      ok: true,
-      url: cleaned,
-      botId,
-      sessionId
-    };
+    return { ok: true, url: cleaned, botId, sessionId };
   } catch {
     return { ok: false, error: "صيغة رابط غير صحيحة", url: rawUrl };
   }
 }
 
-// فحص الاتصال بالبوت وجلب معلوماته بدون إرسال أي رسالة محادثة
 async function inspectBotWithoutMessaging(botId, sessionId) {
   const headers = {
-    "Authorization": AUTH_TOKEN,
+    "x-auth-token": AUTH_TOKEN,
     "Accept": "application/json, text/plain, */*",
     "User-Agent": "Mozilla/5.0"
   };
@@ -70,7 +72,6 @@ async function inspectBotWithoutMessaging(botId, sessionId) {
     checkNote = `تعذر الاتصال بـ Yollo: ${err.message}`;
   }
 
-  // إذا لم يتوفر sessionId في الرابط، نحاول التحقق من الجلسات المرتبطة بالبوت إن وجد مسار متاح
   let resolvedSessionId = sessionId;
   if (!resolvedSessionId) {
     try {
@@ -90,9 +91,7 @@ async function inspectBotWithoutMessaging(botId, sessionId) {
           reachable = true;
         }
       }
-    } catch {
-      // نتجاهل خطأ المسار البديل ونبقي sessionId حسب الرابط
-    }
+    } catch {}
   }
 
   const isReady = Boolean(botId && (reachable || resolvedSessionId));
@@ -145,7 +144,6 @@ app.post("/api/inspect-bots", async (req, res) => {
     return res.status(400).json({ ok: false, error: "أرسل رابطاً واحداً أو ملف روابط." });
   }
 
-  // يدعم 1 إلى 100+ رابط دفعة واحدة
   const uniqueUrls = [...new Set(urls.map(u => String(u || "").trim()).filter(Boolean))].slice(0, 120);
   const items = [];
 
