@@ -1,6 +1,6 @@
 {
-  "name": "yollo-bot-importer",
-  "version": "1.0.0",
+  "name": "yollo-one-click-cloner",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "start": "node server.js"
