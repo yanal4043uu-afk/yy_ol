@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مستنسخ بوتات Yollo بضغطة زر | One-Click Bot Cloner</title>
+  <title>مستنسخ بوتات Yollo بضغطة زر | الربط المباشر</title>
   <style>
     :root {
       --bg: #070b14;
@@ -15,6 +15,7 @@
       --accent: #6366f1;
       --accent-hover: #4f46e5;
       --ok: #10b981;
+      --warn: #f59e0b;
       --err: #ef4444;
     }
 
@@ -33,22 +34,16 @@
       gap: 14px;
     }
 
-    .header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
+    .header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     h1 { font-size: 20px; }
     h2 { font-size: 16px; }
     p.sub { color: var(--muted); font-size: 13px; }
 
     .row-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
-    @media (max-width: 640px) { .row-grid { grid-template-columns: 1fr; } }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .row-grid, .two-col { grid-template-columns: 1fr; } }
 
-    input[type="text"], textarea {
+    input[type="text"], input[type="password"], textarea {
       width: 100%;
       background: var(--input);
       border: 1px solid var(--border);
@@ -58,16 +53,16 @@
       font-size: 13.5px;
       outline: none;
     }
-    input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
-    textarea { min-height: 120px; resize: vertical; }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 110px; resize: vertical; }
 
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-    button, .file-btn {
+    button, .file-btn, a.link-btn {
       background: var(--input);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 10px 14px;
+      padding: 9px 14px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 600;
@@ -75,38 +70,23 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      text-decoration: none;
       transition: 0.15s;
     }
-    button:hover, .file-btn:hover { border-color: rgba(255,255,255,0.25); }
+    button:hover, .file-btn:hover, a.link-btn:hover { border-color: rgba(255,255,255,0.25); }
     button.primary { background: var(--accent); border-color: var(--accent); }
     button.primary:hover { background: var(--accent-hover); }
-    button.success { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+    button.success { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
     button.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .progress-wrap {
-      width: 100%;
-      height: 8px;
-      background: var(--input);
-      border-radius: 999px;
-      overflow: hidden;
-      display: none;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--ok));
-      transition: width 0.25s ease;
-    }
+    .progress-wrap { width: 100%; height: 8px; background: var(--input); border-radius: 999px; overflow: hidden; display: none; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--ok)); transition: width 0.25s ease; }
 
     .summary-bar { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
     .summary-bar strong { color: var(--text); }
 
-    .bots-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 12px;
-    }
+    .bots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
 
     .bot-card {
       background: var(--input);
@@ -119,16 +99,7 @@
     }
 
     .bot-head { display: flex; gap: 12px; align-items: flex-start; }
-    .bot-avatar {
-      width: 56px;
-      height: 56px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-      background: #1e293b;
-    }
-
+    .bot-avatar { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; background: #1e293b; }
     .bot-name { font-size: 15px; font-weight: 700; }
     .bot-bio { font-size: 12px; color: var(--muted); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -139,24 +110,22 @@
       padding: 9px 11px;
       font-size: 12.5px;
       color: #cbd5e1;
-      max-height: 95px;
+      max-height: 90px;
       overflow-y: auto;
       white-space: pre-wrap;
     }
 
-    .meta-line {
-      font-size: 11px;
-      color: var(--muted);
-      direction: ltr;
-      text-align: left;
-      word-break: break-all;
-    }
+    .meta-line { font-size: 11px; color: var(--muted); direction: ltr; text-align: left; word-break: break-all; }
+    .push-status { font-size: 12px; padding: 7px 10px; border-radius: 9px; display: none; }
+    .push-status.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+    .push-status.warn { display: block; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d; }
+    .push-status.bad { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
 
     .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; width: fit-content; }
     .badge.ok { background: rgba(16,185,129,0.16); color: #6ee7b7; }
     .badge.bad { background: rgba(239,68,68,0.16); color: #fca5a5; }
 
-    .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--border); }
+    .card-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
 
     pre.json-box {
       background: #060910;
@@ -174,22 +143,29 @@
 </head>
 <body>
   <div class="container">
-    <!-- لوحة التحكم والاستنساخ -->
+    <!-- إعدادات الربط بموقع المحادثة -->
     <div class="panel">
       <div class="header-row">
         <div>
-          <h1>⚡ مستنسخ بوتات Yollo بضغطة زر</h1>
-          <p class="sub">يستخرج الاسم، الصورة، الوصف، والرسالة الترحيبية من تدفق RSC + API ويحفظ البوت فوراً في LocalStorage.</p>
+          <h1>⚡ مستنسخ بوتات Yollo + الربط المباشر بموقع المحادثة</h1>
+          <p class="sub">استنسخ أي بوت واضغط "➕ إضافة بوت" ليُفحص ويُضاف فوراً لواجهة المحادثة الرسمية.</p>
+        </div>
+        <a class="link-btn" href="https://yanal4043uu-afk.github.io/hin-18_1/" target="_blank">💬 فتح موقع المحادثة</a>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">رابط سيرفر موقع المحادثة (hin-18_1):</label>
+          <input type="text" id="chatServerInput" dir="ltr" value="https://hin-18-1.onrender.com" />
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">مفتاح الصلاحية (Admin Key):</label>
+          <input type="password" id="adminKeyInput" dir="ltr" value="yollo_admin_2026" />
         </div>
       </div>
 
-      <!-- رابط السيرفر -->
-      <div>
-        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">رابط سيرفر الاستنساخ (API):</label>
-        <input type="text" id="apiBaseInput" dir="ltr" value="https://yy-ol.onrender.com" />
-      </div>
+      <input type="hidden" id="apiBaseInput" value="https://yy-ol.onrender.com" />
 
-      <!-- استنساخ سريع لرابط واحد -->
       <div>
         <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">استنساخ فوري لرابط واحد:</label>
         <div class="row-grid">
@@ -198,9 +174,8 @@
         </div>
       </div>
 
-      <!-- استنساخ متعدد الروابط -->
       <div>
-        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">أو لصق عدة روابط (رابط بكل سطر — يتم جلب كل رابط لحاله بالتوازي):</label>
+        <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">أو لصق عدة روابط (رابط بكل سطر):</label>
         <textarea id="urlsTextarea" dir="ltr" placeholder="الصق الروابط هنا أو ارفع ملف (.txt / .csv / .json)..."></textarea>
       </div>
 
@@ -209,17 +184,12 @@
           📁 رفع ملف روابط
           <input type="file" id="urlsFileInput" accept=".txt,.csv,.json" hidden />
         </label>
-        <button type="button" class="primary" id="cloneBatchBtn">🚀 استنساخ كل القائمة</button>
+        <button type="button" class="primary" id="cloneBatchBtn">🔍 استنساخ كل القائمة</button>
         <button type="button" id="clearInputBtn">مسح الحقول</button>
       </div>
 
-      <div class="progress-wrap" id="progressWrap">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-
-      <div class="summary-bar" id="summaryBar">
-        <span>الحالة: <strong>جاهز</strong></span>
-      </div>
+      <div class="progress-wrap" id="progressWrap"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="summary-bar" id="summaryBar"><span>الحالة: <strong>جاهز</strong></span></div>
     </div>
 
     <!-- نتائج الجلسة الحالية -->
@@ -231,21 +201,22 @@
       <div class="bots-grid" id="liveResultsGrid"></div>
     </div>
 
-    <!-- قائمة البوتات المحفوظة في LocalStorage -->
+    <!-- المحفوظات المحلية -->
     <div class="panel">
       <div class="header-row">
-        <h2>💾 البوتات المحفوظة محلياً (LocalStorage) — <span id="savedCount">0</span></h2>
+        <h2>💾 البوتات المستنسخة — <span id="savedCount">0</span></h2>
         <div class="actions">
-          <button type="button" class="success" id="copySavedBtn" disabled>📋 نسخ JSON</button>
+          <button type="button" class="success" id="pushAllBtn" disabled>🚀 إضافة الكل لموقع المحادثة</button>
+          <button type="button" id="copySavedBtn" disabled>📋 نسخ JSON</button>
           <button type="button" id="downloadSavedBtn" disabled>⬇️ تحميل JSON</button>
-          <button type="button" class="danger" id="clearSavedBtn" disabled>🗑️ مسح المحفوظات</button>
+          <button type="button" class="danger" id="clearSavedBtn" disabled>🗑️ مسح الكل</button>
         </div>
       </div>
 
       <div class="bots-grid" id="savedBotsGrid"></div>
 
       <details>
-        <summary style="cursor:pointer; font-size:13px; color:var(--muted);">عرض كود JSON المحفوظ في LocalStorage</summary>
+        <summary style="cursor:pointer; font-size:13px; color:var(--muted);">عرض كود JSON المحفوظ</summary>
         <pre class="json-box" id="jsonOutput" style="margin-top:10px;">[]</pre>
       </details>
     </div>
@@ -253,9 +224,11 @@
 
   <script>
     const STORAGE_KEY = "yollo_cloned_bots";
-    const CONCURRENCY = 4; // عدد الروابط التي تُجلب بنفس اللحظة
+    const CONCURRENCY = 4;
 
     const apiBaseInput = document.getElementById("apiBaseInput");
+    const chatServerInput = document.getElementById("chatServerInput");
+    const adminKeyInput = document.getElementById("adminKeyInput");
     const singleUrlInput = document.getElementById("singleUrlInput");
     const cloneOneBtn = document.getElementById("cloneOneBtn");
     const urlsTextarea = document.getElementById("urlsTextarea");
@@ -272,23 +245,19 @@
 
     const savedBotsGrid = document.getElementById("savedBotsGrid");
     const savedCount = document.getElementById("savedCount");
+    const pushAllBtn = document.getElementById("pushAllBtn");
     const copySavedBtn = document.getElementById("copySavedBtn");
     const downloadSavedBtn = document.getElementById("downloadSavedBtn");
     const clearSavedBtn = document.getElementById("clearSavedBtn");
     const jsonOutput = document.getElementById("jsonOutput");
 
-    // إذا كانت الصفحة مفتوحة من نفس السيرفر نضبط الرابط تلقائياً
     if (location.protocol.startsWith("http") && !location.hostname.includes("localhost")) {
       apiBaseInput.value = location.origin;
     }
 
-    // ========================
-    // إدارة LocalStorage
-    // ========================
     function loadSavedBots() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = JSON.parse(raw || "[]");
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
         return Array.isArray(parsed) ? parsed : [];
       } catch {
         return [];
@@ -298,11 +267,8 @@
     function saveBotToStorage(botConfig) {
       const list = loadSavedBots();
       const idx = list.findIndex((b) => b.id === botConfig.id || (botConfig.botId && b.botId === botConfig.botId));
-      if (idx >= 0) {
-        list[idx] = { ...list[idx], ...botConfig };
-      } else {
-        list.unshift(botConfig);
-      }
+      if (idx >= 0) list[idx] = { ...list[idx], ...botConfig };
+      else list.unshift(botConfig);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
       renderSavedBots();
     }
@@ -314,11 +280,59 @@
     }
 
     function escapeHtml(str = "") {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // إرسال بوت واحد إلى موقع المحادثة (hin-18_1)
+    async function pushBotToChatSite(botConfig, statusEl, btnEl) {
+      const chatServer = chatServerInput.value.trim().replace(/\/+$/, "");
+      const adminKey = adminKeyInput.value.trim();
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "⏳ جاري الإضافة...";
+      }
+
+      try {
+        const res = await fetch(`${chatServer}/api/bots/add`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-key": adminKey
+          },
+          body: JSON.stringify({ bot: botConfig })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        // تحديث sessionId إذا السيرفر ولّد واحد حقيقي
+        if (data.bot && data.bot.sessionId) {
+          saveBotToStorage({ ...botConfig, sessionId: data.bot.sessionId });
+        }
+
+        if (statusEl) {
+          statusEl.className = `push-status ${data.sessionReady ? "ok" : "warn"}`;
+          statusEl.textContent = data.message;
+        }
+        if (btnEl) {
+          btnEl.textContent = data.sessionReady ? "✅ تمت الإضافة" : "⚠️ أُضيف بدون جلسة";
+        }
+        return data;
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = "push-status bad";
+          statusEl.textContent = `❌ فشل الإضافة: ${err.message}`;
+        }
+        if (btnEl) {
+          btnEl.textContent = "➕ إضافة بوت";
+        }
+        return { ok: false, error: err.message };
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
     }
 
     function createBotCardElement(item, isSavedCard = false) {
@@ -347,32 +361,30 @@
         </div>
 
         <div class="greeting-box"><strong>الترحيبية:</strong>\n${escapeHtml(cfg.greeting)}</div>
-
         <div class="meta-line">botId: ${cfg.botId ?? "-"} | sessionId: ${cfg.sessionId ?? "-"}</div>
+        <div class="push-status" data-push-status></div>
 
         <div class="card-footer">
-          <span class="badge ${isOk ? "ok" : "bad"}">${isSavedCard ? "محفوظ وجاهز ✓" : escapeHtml(item.statusLabel)}</span>
+          <button type="button" class="success" style="padding:6px 11px; font-size:12px;" data-add-bot>➕ إضافة بوت للموقع</button>
           <div style="display:flex; gap:6px;">
-            ${
-              isSavedCard
-                ? `<button type="button" class="danger" style="padding:5px 9px; font-size:11.5px;" data-del="${escapeHtml(cfg.id)}">حذف</button>`
-                : ""
-            }
-            <button type="button" class="primary" style="padding:5px 10px; font-size:11.5px;" data-copy-one>نسخ البوت</button>
+            <button type="button" style="padding:5px 9px; font-size:11.5px;" data-copy-one>نسخ</button>
+            ${isSavedCard ? `<button type="button" class="danger" style="padding:5px 9px; font-size:11.5px;" data-del>حذف</button>` : ""}
           </div>
         </div>
       `;
 
+      const statusEl = card.querySelector("[data-push-status]");
+      const addBtn = card.querySelector("[data-add-bot]");
+      addBtn.addEventListener("click", () => pushBotToChatSite(cfg, statusEl, addBtn));
+
       card.querySelector("[data-copy-one]").addEventListener("click", async (e) => {
         await navigator.clipboard.writeText(JSON.stringify(cfg, null, 2));
-        e.target.textContent = "تم النسخ ✓";
-        setTimeout(() => (e.target.textContent = "نسخ البوت"), 1200);
+        e.target.textContent = "تم ✓";
+        setTimeout(() => (e.target.textContent = "نسخ"), 1200);
       });
 
       const delBtn = card.querySelector("[data-del]");
-      if (delBtn) {
-        delBtn.addEventListener("click", () => deleteBotFromStorage(cfg.id));
-      }
+      if (delBtn) delBtn.addEventListener("click", () => deleteBotFromStorage(cfg.id));
 
       return card;
     }
@@ -383,22 +395,19 @@
       savedBotsGrid.innerHTML = "";
 
       const hasItems = list.length > 0;
+      pushAllBtn.disabled = !hasItems;
       copySavedBtn.disabled = !hasItems;
       downloadSavedBtn.disabled = !hasItems;
       clearSavedBtn.disabled = !hasItems;
 
       if (!hasItems) {
-        savedBotsGrid.innerHTML = `<p class="sub">لا توجد بوتات محفوظة بعد. الصق أي رابط بالأعلى للبدء.</p>`;
+        savedBotsGrid.innerHTML = `<p class="sub">لا توجد بوتات مستنسخة بعد.</p>`;
       } else {
         list.forEach((bot) => savedBotsGrid.appendChild(createBotCardElement(bot, true)));
       }
-
       jsonOutput.textContent = JSON.stringify(list, null, 2);
     }
 
-    // ========================
-    // طلب استنساخ رابط واحد من السيرفر
-    // ========================
     async function cloneSingleUrlRequest(url) {
       const base = apiBaseInput.value.trim().replace(/\/+$/, "");
       const res = await fetch(`${base}/api/clone-bot`, {
@@ -409,13 +418,9 @@
       return await res.json();
     }
 
-    // تشغيل قائمة روابط بالتوازي (كل رابط لحاله لتسريع العملية)
     async function processUrlsParallel(urls) {
       const uniqueUrls = [...new Set(urls.map((u) => u.trim()).filter((u) => u.startsWith("http")))];
-      if (!uniqueUrls.length) {
-        alert("يرجى إدخال رابط يبدأ بـ http");
-        return;
-      }
+      if (!uniqueUrls.length) return alert("يرجى إدخال رابط يبدأ بـ http");
 
       cloneOneBtn.disabled = true;
       cloneBatchBtn.disabled = true;
@@ -424,24 +429,19 @@
       progressWrap.style.display = "block";
       progressFill.style.width = "0%";
 
-      let done = 0;
-      let successCount = 0;
-      let failCount = 0;
-
+      let done = 0, successCount = 0, failCount = 0;
       const updateStatus = () => {
         const pct = Math.round((done / uniqueUrls.length) * 100);
         progressFill.style.width = `${pct}%`;
         liveCounter.textContent = `${done} / ${uniqueUrls.length}`;
         summaryBar.innerHTML = `
           <span>التقدم: <strong>${done}/${uniqueUrls.length} (${pct}%)</strong></span>
-          <span>تم استنساخها وحفظها: <strong style="color:#6ee7b7;">${successCount}</strong></span>
+          <span>تم استنساخها: <strong style="color:#6ee7b7;">${successCount}</strong></span>
           <span>فشل: <strong style="color:#fca5a5;">${failCount}</strong></span>
         `;
       };
-
       updateStatus();
 
-      // طابور متوازي (Worker Pool)
       let cursor = 0;
       async function worker() {
         while (cursor < uniqueUrls.length) {
@@ -450,7 +450,7 @@
             const data = await cloneSingleUrlRequest(currentUrl);
             if (data.ok && data.ready && data.config) {
               successCount++;
-              saveBotToStorage(data.config); // حفظ تلقائي في LocalStorage
+              saveBotToStorage(data.config);
             } else {
               failCount++;
             }
@@ -467,16 +467,29 @@
         }
       }
 
-      const workers = Array.from({ length: Math.min(CONCURRENCY, uniqueUrls.length) }, () => worker());
-      await Promise.all(workers);
-
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, uniqueUrls.length) }, () => worker()));
       cloneOneBtn.disabled = false;
       cloneBatchBtn.disabled = false;
     }
 
-    // ========================
-    // الأحداث (Events)
-    // ========================
+    // إضافة كل البوتات المحفوظة دفعة واحدة لموقع المحادثة
+    pushAllBtn.addEventListener("click", async () => {
+      const list = loadSavedBots();
+      if (!list.length) return;
+      pushAllBtn.disabled = true;
+      let okCount = 0;
+      for (let i = 0; i < list.length; i++) {
+        pushAllBtn.textContent = `⏳ جاري الإضافة (${i + 1}/${list.length})...`;
+        const res = await pushBotToChatSite(list[i], null, null);
+        if (res.ok) okCount++;
+      }
+      pushAllBtn.textContent = `✅ تمت إضافة ${okCount}/${list.length} بوت`;
+      setTimeout(() => {
+        pushAllBtn.textContent = "🚀 إضافة الكل لموقع المحادثة";
+        pushAllBtn.disabled = false;
+      }, 2500);
+    });
+
     cloneOneBtn.addEventListener("click", () => {
       const url = singleUrlInput.value.trim();
       if (!url) return alert("ضع رابط البوت أولاً.");
@@ -493,43 +506,28 @@
       if (!file) return;
       const text = await file.text();
       let extracted = [];
-
       if (file.name.endsWith(".json")) {
         try {
           const parsed = JSON.parse(text);
-          if (Array.isArray(parsed)) {
-            extracted = parsed.map((x) => (typeof x === "string" ? x : x.url || x.sourceUrl || "")).filter(Boolean);
-          }
+          if (Array.isArray(parsed)) extracted = parsed.map((x) => (typeof x === "string" ? x : x.url || x.sourceUrl || "")).filter(Boolean);
         } catch {}
       }
-
-      if (!extracted.length) {
-        extracted = text.split(/[\r\n,;\s]+/).map((s) => s.trim()).filter((s) => s.startsWith("http"));
-      }
-
+      if (!extracted.length) extracted = text.split(/[\r\n,;\s]+/).map((s) => s.trim()).filter((s) => s.startsWith("http"));
       if (!extracted.length) return alert("لم يتم العثور على روابط صالحة داخل الملف.");
-
-      urlsTextarea.value = urlsTextarea.value.trim()
-        ? `${urlsTextarea.value.trim()}\n${extracted.join("\n")}`
-        : extracted.join("\n");
-
-      summaryBar.innerHTML = `<span>تم تحميل <strong>${extracted.length}</strong> رابط من الملف <strong>${escapeHtml(file.name)}</strong> — اضغط "استنساخ كل القائمة".</span>`;
+      urlsTextarea.value = urlsTextarea.value.trim() ? `${urlsTextarea.value.trim()}\n${extracted.join("\n")}` : extracted.join("\n");
+      summaryBar.innerHTML = `<span>تم تحميل <strong>${extracted.length}</strong> رابط من <strong>${escapeHtml(file.name)}</strong></span>`;
       urlsFileInput.value = "";
     });
 
     copySavedBtn.addEventListener("click", async () => {
-      const list = loadSavedBots();
-      await navigator.clipboard.writeText(JSON.stringify(list, null, 2));
-      const old = copySavedBtn.textContent;
+      await navigator.clipboard.writeText(JSON.stringify(loadSavedBots(), null, 2));
       copySavedBtn.textContent = "تم النسخ ✓";
-      setTimeout(() => (copySavedBtn.textContent = old), 1300);
+      setTimeout(() => (copySavedBtn.textContent = "📋 نسخ JSON"), 1300);
     });
 
     downloadSavedBtn.addEventListener("click", () => {
       const list = loadSavedBots();
-      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), count: list.length, bots: list }, null, 2)], {
-        type: "application/json;charset=utf-8"
-      });
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), count: list.length, bots: list }, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -539,17 +537,13 @@
     });
 
     clearSavedBtn.addEventListener("click", () => {
-      if (!confirm("متأكد بدك تمسح كل البوتات المحفوظة من LocalStorage؟")) return;
+      if (!confirm("متأكد بدك تمسح كل البوتات؟")) return;
       localStorage.removeItem(STORAGE_KEY);
       renderSavedBots();
     });
 
-    clearInputBtn.addEventListener("click", () => {
-      singleUrlInput.value = "";
-      urlsTextarea.value = "";
-    });
+    clearInputBtn.addEventListener("click", () => { singleUrlInput.value = ""; urlsTextarea.value = ""; });
 
-    // تحميل المحفوظات عند فتح الصفحة
     renderSavedBots();
   </script>
 </body>
