@@ -355,17 +355,74 @@ async function cloneSingleBot(parsed) {
   };
 }
 
-// 1) استنساخ البوت من Yollo
+// التحقق الإلزامي من الرمز السري (ADMIN_KEY) قبل الاستنساخ أو الإضافة
+async function verifyAdminKey(chatServer, adminKey) {
+  const cleanKey = String(adminKey || "").trim();
+  if (!cleanKey) return { ok: false, error: "يرجى إدخال الرمز السري (ADMIN_KEY) أولاً ❌" };
+
+  if (process.env.ADMIN_KEY && cleanKey === process.env.ADMIN_KEY.trim()) {
+    return { ok: true };
+  }
+
+  const targetServer = String(chatServer || DEFAULT_CHAT_SERVER).trim().replace(/\/+$/, "");
+  try {
+    const check = await fetch(`${targetServer}/api/bots/add`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-admin-key": cleanKey },
+      body: JSON.stringify({})
+    });
+    if (check.status === 401 || check.status === 403) {
+      return { ok: false, error: "الرمز السري (ADMIN_KEY) غير صحيح أو منتهي ❌" };
+    }
+    if (check.status === 503) {
+      return { ok: false, error: "ADMIN_KEY غير مضبوط في سيرفر المحادثة ❌" };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "تعذر التحقق من الرمز السري مع سيرفر المحادثة ❌" };
+  }
+}
+
+// 1) استنساخ البوت من Yollo (محمي بالكامل بالرمز السري)
 app.post("/api/clone-bot", async (req, res) => {
-  const { url } = req.body || {};
+  const { url, adminKey, chatServer } = req.body || {};
+
+  const auth = await verifyAdminKey(chatServer, adminKey);
+  if (!auth.ok) {
+    return res.status(401).json({
+      ok: false,
+      sourceUrl: url || "",
+      ready: false,
+      statusLabel: "مرفوض 🔒",
+      error: auth.error,
+      config: null
+    });
+  }
+
   const parsed = parseYolloUrl(url);
-  if (!parsed.ok) return res.status(400).json({ ok: false, sourceUrl: url || "", ready: false, statusLabel: "رابط غير صالح ❌", error: parsed.error, config: null });
+  if (!parsed.ok) {
+    return res.status(400).json({
+      ok: false,
+      sourceUrl: url || "",
+      ready: false,
+      statusLabel: "رابط غير صالح ❌",
+      error: parsed.error,
+      config: null
+    });
+  }
 
   try {
     const result = await cloneSingleBot(parsed);
     return res.json({ ok: true, sourceUrl: parsed.url, ...result });
   } catch (err) {
-    return res.status(500).json({ ok: false, sourceUrl: parsed.url, ready: false, statusLabel: "خطأ بالسيرفر ❌", error: err.message, config: null });
+    return res.status(500).json({
+      ok: false,
+      sourceUrl: parsed.url,
+      ready: false,
+      statusLabel: "خطأ بالسيرفر ❌",
+      error: err.message,
+      config: null
+    });
   }
 });
 
@@ -376,7 +433,7 @@ app.post("/api/push-bot", async (req, res) => {
   const targetServer = String(chatServer || DEFAULT_CHAT_SERVER).trim().replace(/\/+$/, "");
 
   if (!cleanKey) {
-    return res.status(400).json({ ok: false, error: "يرجى إدخال الرمز السري (ADMIN_KEY) أولاً." });
+    return res.status(400).json({ ok: false, error: "يرجى إدخال الرمز السري (ADMIN_KEY) أولاً ❌" });
   }
   if (!bot || !bot.name) {
     return res.status(400).json({ ok: false, error: "بيانات البوت ناقصة." });
@@ -425,9 +482,9 @@ app.post("/api/revoke-token", async (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.json({ ok: true, service: "yollo-one-click-cloner-v4-proxy" });
+  res.json({ ok: true, service: "yollo-one-click-cloner-v5-locked" });
 });
 
 app.listen(PORT, () => {
-  console.log(`One-Click Bot Cloner v4 running on port ${PORT}`);
+  console.log(`One-Click Bot Cloner v5 running on port ${PORT}`);
 });

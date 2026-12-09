@@ -149,7 +149,7 @@
       <div class="header-row">
         <div>
           <h1>⚡ مستنسخ بوتات Yollo + الربط المباشر الآمن</h1>
-          <p class="sub">أدخل الرمز السري (ADMIN_KEY) لاستنساخ البوتات ونقلها مباشرة إلى منصة المحادثة.</p>
+          <p class="sub">أدخل الرمز السري (ADMIN_KEY) أولاً — الاستنساخ والإضافة محميان بالكامل بالرمز السري.</p>
         </div>
         <a class="link-btn" href="https://yanal4043uu-afk.github.io/hin-18_1/" target="_blank">💬 فتح موقع المحادثة</a>
       </div>
@@ -470,15 +470,23 @@
 
     async function cloneSingleUrlRequest(url) {
       const base = apiBaseInput.value.trim().replace(/\/+$/, "");
+      const chatServer = chatServerInput.value.trim().replace(/\/+$/, "") || "https://hin-18-1.onrender.com";
+      const adminKey = adminKeyInput.value.trim();
+
       const { data } = await safeFetchJson(`${base}/api/clone-bot`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url })
+        body: JSON.stringify({ url, adminKey, chatServer })
       });
       return data;
     }
 
     async function processUrlsParallel(urls) {
+      if (!adminKeyInput.value.trim()) {
+        adminKeyInput.focus();
+        return alert("❌ يرجى إدخال الرمز السري (ADMIN_KEY) أولاً قبل الاستنساخ.");
+      }
+
       const uniqueUrls = [...new Set(urls.map((u) => u.trim()).filter((u) => u.startsWith("http")))];
       if (!uniqueUrls.length) return alert("يرجى إدخال رابط يبدأ بـ http");
 
