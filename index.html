@@ -145,23 +145,22 @@
 </head>
 <body>
   <div class="container">
-    <!-- إعدادات الربط بموقع المحادثة -->
     <div class="panel">
       <div class="header-row">
         <div>
           <h1>⚡ مستنسخ بوتات Yollo + الربط المباشر الآمن</h1>
-          <p class="sub">أدخل مفتاح الصلاحية أو الرمز المؤقت للجلسة لربط البوتات المستنسخة بموقع المحادثة.</p>
+          <p class="sub">أدخل الرمز السري (ADMIN_KEY) لاستنساخ البوتات ونقلها مباشرة إلى منصة المحادثة.</p>
         </div>
         <a class="link-btn" href="https://yanal4043uu-afk.github.io/hin-18_1/" target="_blank">💬 فتح موقع المحادثة</a>
       </div>
 
       <div class="two-col">
         <div>
-          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">رابط سيرفر موقع المحادثة (hin-18_1):</label>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">رابط سيرفر موقع المحادثة (hin-18-1):</label>
           <input type="text" id="chatServerInput" dir="ltr" value="https://hin-18-1.onrender.com" />
         </div>
         <div>
-          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">مفتاح الصلاحية / رمز الجلسة المؤقت:</label>
+          <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:5px;">الرمز السري (ADMIN_KEY) / رمز الجلسة المؤقت:</label>
           <div class="key-input-wrap">
             <input type="password" id="adminKeyInput" dir="ltr" placeholder="أدخل ADMIN_KEY أو الرمز المؤقت..." autocomplete="off" />
             <button type="button" id="toggleKeyBtn" title="إظهار/إخفاء">👁️</button>
@@ -198,7 +197,6 @@
       <div class="summary-bar" id="summaryBar"><span>الحالة: <strong>جاهز</strong></span></div>
     </div>
 
-    <!-- نتائج الجلسة الحالية -->
     <div class="panel" id="liveResultsPanel" style="display:none;">
       <div class="header-row">
         <h2>نتائج الاستنساخ المباشر</h2>
@@ -207,7 +205,6 @@
       <div class="bots-grid" id="liveResultsGrid"></div>
     </div>
 
-    <!-- المحفوظات المحلية -->
     <div class="panel">
       <div class="header-row">
         <h2>💾 البوتات المستنسخة — <span id="savedCount">0</span></h2>
@@ -231,6 +228,7 @@
   <script>
     const STORAGE_KEY = "yollo_cloned_bots";
     const SESSION_KEY_STORE = "yollo_ephemeral_admin_key";
+    const CLONER_SERVER_URL = "https://yy-ol.onrender.com";
     const CONCURRENCY = 4;
 
     const apiBaseInput = document.getElementById("apiBaseInput");
@@ -260,11 +258,13 @@
     const clearSavedBtn = document.getElementById("clearSavedBtn");
     const jsonOutput = document.getElementById("jsonOutput");
 
-    if (location.protocol.startsWith("http") && !location.hostname.includes("localhost")) {
+    // استخدام رابط سيرفر المستنسخ دائماً (لا يُستبدل أبداً برابط GitHub Pages)
+    if (location.hostname.includes("onrender.com") || location.hostname === "localhost" || location.hostname === "127.0.0.1") {
       apiBaseInput.value = location.origin;
+    } else {
+      apiBaseInput.value = CLONER_SERVER_URL;
     }
 
-    // استرجاع المفتاح من sessionStorage فقط (يُمسح تلقائياً عند إغلاق التبويب)
     adminKeyInput.value = sessionStorage.getItem(SESSION_KEY_STORE) || "";
     adminKeyInput.addEventListener("input", () => {
       sessionStorage.setItem(SESSION_KEY_STORE, adminKeyInput.value.trim());
@@ -274,16 +274,27 @@
       adminKeyInput.type = adminKeyInput.type === "password" ? "text" : "password";
     });
 
-    // إنهاء الجلسة ومسح المفتاح + إبطاله إذا كان رمزاً مؤقتاً
+    async function safeFetchJson(url, options) {
+      const res = await fetch(url, options);
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch {}
+      if (!data) {
+        throw new Error(`الخادم قيد الاستيقاظ أو أرجع رداً غير صالح (HTTP ${res.status}). أعد المحاولة بعد ثوانٍ.`);
+      }
+      return { res, data };
+    }
+
     burnSessionBtn.addEventListener("click", async () => {
+      const clonerBase = apiBaseInput.value.trim().replace(/\/+$/, "");
       const chatServer = chatServerInput.value.trim().replace(/\/+$/, "");
       const currentKey = adminKeyInput.value.trim();
 
       if (currentKey.startsWith("cln_")) {
-        await fetch(`${chatServer}/api/auth/revoke-clone-token`, {
+        await fetch(`${clonerBase}/api/revoke-token`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-admin-key": currentKey },
-          body: JSON.stringify({ token: currentKey })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chatServer, token: currentKey })
         }).catch(() => null);
       }
 
@@ -320,17 +331,18 @@
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    // إرسال بوت واحد إلى موقع المحادثة (hin-18_1)
+    // إرسال البوت عبر سيرفر المستنسخ إلى hin-18-1 (يمنع مشاكل CORS ويعمل مع المستودعات الخاصة)
     async function pushBotToChatSite(botConfig, statusEl, btnEl) {
-      const chatServer = chatServerInput.value.trim().replace(/\/+$/, "");
+      const clonerBase = apiBaseInput.value.trim().replace(/\/+$/, "");
+      const chatServer = chatServerInput.value.trim().replace(/\/+$/, "") || "https://hin-18-1.onrender.com";
       const adminKey = adminKeyInput.value.trim();
 
       if (!adminKey) {
         if (statusEl) {
           statusEl.className = "push-status bad";
-          statusEl.textContent = "❌ يرجى إدخال مفتاح الصلاحية (Admin Key) أولاً في الأعلى.";
+          statusEl.textContent = "❌ يرجى إدخال الرمز السري (ADMIN_KEY) أولاً في الأعلى.";
         } else {
-          alert("يرجى إدخال مفتاح الصلاحية (Admin Key) أولاً.");
+          alert("يرجى إدخال الرمز السري (ADMIN_KEY) أولاً.");
         }
         adminKeyInput.focus();
         return { ok: false, error: "missing_admin_key" };
@@ -342,16 +354,12 @@
       }
 
       try {
-        const res = await fetch(`${chatServer}/api/bots/add`, {
+        const { res, data } = await safeFetchJson(`${clonerBase}/api/push-bot`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-admin-key": adminKey
-          },
-          body: JSON.stringify({ bot: botConfig })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chatServer, adminKey, bot: botConfig })
         });
 
-        const data = await res.json();
         if (!res.ok || !data.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
@@ -368,7 +376,7 @@
 
         if (statusEl) {
           statusEl.className = `push-status ${isReady ? "ok" : "warn"}`;
-          statusEl.textContent = data.message || "✅ تمت الإضافة بنجاح";
+          statusEl.textContent = data.message || "✅ تمت الإضافة بنجاح إلى منصة المحادثة";
         }
         if (btnEl) {
           btnEl.textContent = data.sessionType === "official" ? "✅ أُضيف (رسمي)" : "✅ أُضيف (عزل تلقائي)";
@@ -462,12 +470,12 @@
 
     async function cloneSingleUrlRequest(url) {
       const base = apiBaseInput.value.trim().replace(/\/+$/, "");
-      const res = await fetch(`${base}/api/clone-bot`, {
+      const { data } = await safeFetchJson(`${base}/api/clone-bot`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url })
       });
-      return await res.json();
+      return data;
     }
 
     async function processUrlsParallel(urls) {
@@ -527,7 +535,7 @@
     pushAllBtn.addEventListener("click", async () => {
       if (!adminKeyInput.value.trim()) {
         adminKeyInput.focus();
-        return alert("يرجى إدخال مفتاح الصلاحية (Admin Key) أولاً في الأعلى.");
+        return alert("يرجى إدخال الرمز السري (ADMIN_KEY) أولاً في الأعلى.");
       }
       const list = loadSavedBots();
       if (!list.length) return;
