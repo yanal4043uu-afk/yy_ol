@@ -13,6 +13,7 @@ const GUEST_UID = process.env.YOLLO_GUEST_UID || "f0caea4f-3e19-4fc9-9bc4-fa0223
 const GUEST_KEY = process.env.YOLLO_GUEST_KEY || "$2a$10$LusbhRWHXFSOk5m.0MI1yeNSmkW6.0BreQaQtRF1niYqv8N4JwwYq";
 const FINGER_TOKEN = process.env.YOLLO_FINGER || "254810a4c9b915cab1ac39f6174f7908";
 const DEFAULT_AVATAR = "https://d.top4top.io/p_39776f6w21.jpg";
+const DEFAULT_CHAT_SERVER = "https://hin-18-1.onrender.com";
 
 const UI_BLACKLIST = new Set([
   "اسم الروبوت", "المقدمة (intro)", "المقدمة", "التحية", "الرسالة الترحيبية",
@@ -100,7 +101,14 @@ function buildYolloHeaders(refererUrl = "https://www.yollo.ai/", isHtml = false)
 }
 
 function decodeHtmlEntities(str = "") {
-  return String(str).replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+  return String(str)
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .trim();
 }
 
 function extractEnclosingJsonObjects(text, anchorStr, maxDepthUp = 2) {
@@ -305,7 +313,6 @@ async function cloneSingleBot(parsed) {
   const apiSources = [...flattenObjects(settingJson, 4), ...flattenObjects(detailJson, 4)];
   const resolvedBotId = botId || pickNumberFromSources(apiSources, ["characterId", "botId", "charId", "character_id"]) || rscData.botId || null;
 
-  // توليد معرف محلي نظيف دون إنشاء أي جلسة زائدة على Yollo
   const resolvedSessionId = sessionId || `local_sess_${resolvedBotId || Date.now()}_${Date.now().toString(36)}`;
   const sessionMode = sessionId ? "from_url" : "ephemeral_local_isolated";
 
@@ -348,6 +355,7 @@ async function cloneSingleBot(parsed) {
   };
 }
 
+// 1) استنساخ البوت من Yollo
 app.post("/api/clone-bot", async (req, res) => {
   const { url } = req.body || {};
   const parsed = parseYolloUrl(url);
@@ -361,10 +369,65 @@ app.post("/api/clone-bot", async (req, res) => {
   }
 });
 
+// 2) جسر آمن (Server-to-Server) لنقل البوت إلى سيرفر المحادثة hin-18-1 بدون أي مشاكل CORS أو مستودع خاص
+app.post("/api/push-bot", async (req, res) => {
+  const { chatServer, adminKey, bot } = req.body || {};
+  const cleanKey = String(adminKey || "").trim();
+  const targetServer = String(chatServer || DEFAULT_CHAT_SERVER).trim().replace(/\/+$/, "");
+
+  if (!cleanKey) {
+    return res.status(400).json({ ok: false, error: "يرجى إدخال الرمز السري (ADMIN_KEY) أولاً." });
+  }
+  if (!bot || !bot.name) {
+    return res.status(400).json({ ok: false, error: "بيانات البوت ناقصة." });
+  }
+
+  try {
+    const upstream = await fetch(`${targetServer}/api/bots/add`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-key": cleanKey
+      },
+      body: JSON.stringify({ bot })
+    });
+
+    const rawText = await upstream.text();
+    let data = null;
+    try { data = JSON.parse(rawText); } catch {}
+
+    if (!data) {
+      return res.status(502).json({
+        ok: false,
+        error: `سيرفر المحادثة (${targetServer}) أرجع استجابة غير صالحة (HTTP ${upstream.status}). تأكد أن السيرفر يعمل.`
+      });
+    }
+
+    return res.status(upstream.status).json(data);
+  } catch (err) {
+    return res.status(502).json({ ok: false, error: `تعذر الاتصال بسيرفر المحادثة: ${err.message}` });
+  }
+});
+
+// 3) إبطال الرمز المؤقت عبر السيرفر
+app.post("/api/revoke-token", async (req, res) => {
+  const { chatServer, token } = req.body || {};
+  const targetServer = String(chatServer || DEFAULT_CHAT_SERVER).trim().replace(/\/+$/, "");
+  if (!token) return res.json({ ok: true });
+  try {
+    await fetch(`${targetServer}/api/auth/revoke-clone-token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-admin-key": token },
+      body: JSON.stringify({ token })
+    });
+  } catch {}
+  res.json({ ok: true });
+});
+
 app.get("/health", (req, res) => {
-  res.json({ ok: true, service: "yollo-one-click-cloner-v3-secure" });
+  res.json({ ok: true, service: "yollo-one-click-cloner-v4-proxy" });
 });
 
 app.listen(PORT, () => {
-  console.log(`One-Click Bot Cloner v3 running on port ${PORT}`);
+  console.log(`One-Click Bot Cloner v4 running on port ${PORT}`);
 });
